@@ -143,7 +143,10 @@ export class DashboardComponent implements OnInit {
   }
 
   verDetalhes(carro: any) { this.carroSelecionado = carro; }
-  editar(carro: any) { this.router.navigate(['/cadastrar'], { queryParams: { id: carro.id_carro } }); }
+  editar(carro: any) {
+    if (carro?.situacao === 'V') return;
+    this.router.navigate(['/cadastrar'], { queryParams: { id: carro.id_carro } });
+  }
 
   pedirExclusao(carro: any) {
     this.confirmacao = { id: carro.id_carro, placa: carro.placa };

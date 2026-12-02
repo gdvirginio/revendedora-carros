@@ -132,7 +132,9 @@ try {
         }
         $erros = validar_veiculo($pdo, $data, $login, $idAtual);
         if (isset($erros['_form'])) {
-            $codigo = $erros['_form'] === 'Registro não encontrado.' ? 404 : 400;
+            $codigo = isset($erros['_code'])
+                ? (int) $erros['_code']
+                : ($erros['_form'] === 'Registro não encontrado.' ? 404 : 400);
             json_out(['message' => $erros['_form']], $codigo);
         }
         if ($erros) {
@@ -159,7 +161,7 @@ try {
             'historico' => texto($data, 'historico') !== '' ? texto($data, 'historico') : null,
             'valor' => number_format((float) $data->valor, 2, '.', ''),
             'km' => (int) $data->quilometragem,
-            'situacao' => texto($data, 'situacao'),
+            'situacao' => $method === 'POST' ? 'D' : texto($data, 'situacao'),
             'modelo' => (int) $data->id_modelo,
             'login' => $login,
         ];

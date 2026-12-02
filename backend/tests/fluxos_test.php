@@ -110,6 +110,20 @@ espera($invalido['status'] === 400, 'rejeita ano e km inválidos', $invalido);
 espera(isset($invalido['json']['fields']['ano_modelo']), 'campo ano-modelo', $invalido);
 espera(isset($invalido['json']['fields']['quilometragem']), 'campo quilometragem', $invalido);
 
+$criaVendido = chamar('POST', $base . '/carros.php', $token, array_merge($baseCarro, [
+    'placa' => 'QAE9Z99',
+    'chassi' => 'QAETESTEVENDIDO1',
+    'situacao' => 'V',
+]));
+espera($criaVendido['status'] === 400 && isset($criaVendido['json']['fields']['situacao']), 'não cadastra veículo já vendido', $criaVendido);
+
+$criaReservado = chamar('POST', $base . '/carros.php', $token, array_merge($baseCarro, [
+    'placa' => 'QAE8Y88',
+    'chassi' => 'QAETESTERESERVADO1',
+    'situacao' => 'R',
+]));
+espera($criaReservado['status'] === 400 && isset($criaReservado['json']['fields']['situacao']), 'não cadastra veículo já reservado', $criaReservado);
+
 $criado = chamar('POST', $base . '/carros.php', $token, $baseCarro);
 espera($criado['status'] === 200, 'cadastra 2026/2027 zero km', $criado);
 $idCarro = $criado['json']['carro']['id_carro'] ?? 0;
@@ -207,6 +221,56 @@ $senhaRuim = chamar('POST', $base . '/senha.php', $token, ['senha_atual' => 'err
 espera($senhaRuim['status'] === 400, 'senha atual incorreta não é 401', $senhaRuim);
 $aindaLogado = chamar('GET', $base . '/stats.php', $token);
 espera($aindaLogado['status'] === 200, 'sessão permanece após senha incorreta', $aindaLogado);
+
+$vendido = chamar('PUT', $base . '/carros.php?acao=situacao', $token, ['id_carro' => $idCarro, 'situacao' => 'V']);
+espera($vendido['status'] === 200 && ($vendido['json']['situacao'] ?? '') === 'V', 'marca veículo como vendido', $vendido);
+
+$editaVendido = chamar('PUT', $base . '/carros.php', $token, array_merge($baseCarro, [
+    'id_carro' => $idCarro,
+    'id_cor' => $idCorLonga,
+    'quilometragem' => 15000,
+    'condicao' => 'seminovo',
+    'versao' => 'Tentativa Vendido',
+    'situacao' => 'V',
+]));
+espera($editaVendido['status'] === 409, 'bloqueia edição completa de veículo vendido', $editaVendido);
+$aposBloqueio = chamar('GET', $base . '/carros.php?id=' . $idCarro, $token);
+espera(($aposBloqueio['json']['versao'] ?? '') === 'Altis' && ($aposBloqueio['json']['situacao'] ?? '') === 'V', 'veículo vendido permanece inalterado', $aposBloqueio);
+
+$reabreDisponivel = chamar('PUT', $base . '/carros.php?acao=situacao', $token, ['id_carro' => $idCarro, 'situacao' => 'D']);
+espera($reabreDisponivel['status'] === 200 && ($reabreDisponivel['json']['situacao'] ?? '') === 'D', 'reabre veículo para disponível', $reabreDisponivel);
+
+$marcaVendidoNaEdicao = chamar('PUT', $base . '/carros.php', $token, array_merge($baseCarro, [
+    'id_carro' => $idCarro,
+    'id_cor' => $idCorLonga,
+    'quilometragem' => 12000,
+    'condicao' => 'seminovo',
+    'versao' => 'Altis Final',
+    'situacao' => 'V',
+]));
+espera($marcaVendidoNaEdicao['status'] === 200 && ($marcaVendidoNaEdicao['json']['carro']['situacao'] ?? '') === 'V', 'permite marcar como vendido ao editar', $marcaVendidoNaEdicao);
+
+$editaAposVenda = chamar('PUT', $base . '/carros.php', $token, array_merge($baseCarro, [
+    'id_carro' => $idCarro,
+    'id_cor' => $idCorLonga,
+    'quilometragem' => 12000,
+    'condicao' => 'seminovo',
+    'versao' => 'Outra Versao',
+    'situacao' => 'D',
+]));
+espera($editaAposVenda['status'] === 409, 'bloqueia edição após marcar vendido no formulário', $editaAposVenda);
+
+$payloadSemSituacao = $baseCarro;
+unset($payloadSemSituacao['situacao']);
+$payloadSemSituacao['placa'] = 'QAE7X77';
+$payloadSemSituacao['chassi'] = 'QAESEMSITUACAO01';
+$criadoSemSituacao = chamar('POST', $base . '/carros.php', $token, $payloadSemSituacao);
+espera($criadoSemSituacao['status'] === 200 && ($criadoSemSituacao['json']['carro']['situacao'] ?? '') === 'D', 'cadastra sem situacao assumindo disponível', $criadoSemSituacao);
+$idSemSituacao = (int) ($criadoSemSituacao['json']['carro']['id_carro'] ?? 0);
+if ($idSemSituacao > 0) {
+    $apagaTemp = chamar('DELETE', $base . '/carros.php?id=' . $idSemSituacao, $token);
+    espera($apagaTemp['status'] === 200, 'remove veículo temporário sem situação', $apagaTemp);
+}
 
 $apagar = chamar('DELETE', $base . '/carros.php?id=' . $idCarro, $token);
 espera($apagar['status'] === 200, 'exclui o próprio veículo', $apagar);

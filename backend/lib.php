@@ -259,11 +259,14 @@ function validar_veiculo(PDO $pdo, object $data, string $login, ?int $idAtual = 
     $chassiAtual = null;
     $anoOriginal = null;
     if ($idAtual !== null) {
-        $stmt = $pdo->prepare('SELECT placa, chassi, ano FROM tb_carro WHERE id_carro = :id AND login_usuario = :login');
+        $stmt = $pdo->prepare('SELECT placa, chassi, ano, situacao FROM tb_carro WHERE id_carro = :id AND login_usuario = :login');
         $stmt->execute(['id' => $idAtual, 'login' => $login]);
         $atual = $stmt->fetch();
         if (!$atual) {
             return ['_form' => 'Registro não encontrado.'];
+        }
+        if (($atual['situacao'] ?? '') === 'V') {
+            return ['_form' => 'Veículo vendido não pode ser editado.', '_code' => 409];
         }
         $placaAtual = normalizar_documento((string) $atual['placa']);
         $chassiAtual = normalizar_documento((string) $atual['chassi']);
@@ -394,7 +397,11 @@ function validar_veiculo(PDO $pdo, object $data, string $login, ?int $idAtual = 
     }
 
     $situacao = texto($data, 'situacao');
-    if (!in_array($situacao, ['D', 'V', 'R'], true)) {
+    if ($idAtual === null) {
+        if ($situacao !== '' && $situacao !== 'D') {
+            $erros['situacao'] = 'Um veículo novo deve ser cadastrado como disponível.';
+        }
+    } elseif (!in_array($situacao, ['D', 'V', 'R'], true)) {
         $erros['situacao'] = 'Selecione disponível, reservado ou vendido.';
     }
 

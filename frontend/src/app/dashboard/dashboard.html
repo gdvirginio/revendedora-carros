@@ -149,7 +149,13 @@
           </td>
           <td class="text-end text-nowrap">
             <button type="button" class="btn btn-sm btn-link" (click)="verDetalhes(carro)">Detalhes</button>
-            <button type="button" class="btn btn-sm btn-link" (click)="editar(carro)">Editar</button>
+            <button
+              type="button"
+              class="btn btn-sm btn-link"
+              (click)="editar(carro)"
+              [disabled]="carro.situacao === 'V'"
+              [attr.title]="carro.situacao === 'V' ? 'Veículo vendido não pode ser editado' : null"
+            >Editar</button>
             <button type="button" class="btn btn-sm btn-link text-danger" (click)="pedirExclusao(carro)">Excluir</button>
           </td>
         </tr>
@@ -204,7 +210,13 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-light" (click)="carroSelecionado = null">Fechar</button>
-        <button type="button" class="btn btn-primary" (click)="editar(carroSelecionado)">Editar</button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="editar(carroSelecionado)"
+          [disabled]="carroSelecionado.situacao === 'V'"
+          [attr.title]="carroSelecionado.situacao === 'V' ? 'Veículo vendido não pode ser editado' : null"
+        >Editar</button>
       </div>
     </div>
   </div>

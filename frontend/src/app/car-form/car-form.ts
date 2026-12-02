@@ -50,6 +50,7 @@ export class CarFormComponent implements OnInit {
   placaOriginal = '';
   chassiOriginal = '';
   anoOriginal: number | null = null;
+  edicaoBloqueada = false;
   private classificacaoManual = false;
 
   constructor(
@@ -141,6 +142,7 @@ export class CarFormComponent implements OnInit {
 
   aplicarCarro(carro: any) {
     this.idCarro = Number(carro.id_carro);
+    this.edicaoBloqueada = carro.situacao === 'V';
     this.placaOriginal = carro.placa || '';
     this.chassiOriginal = carro.chassi || '';
     this.anoOriginal = Number(carro.ano_fabricacao ?? carro.ano);
@@ -285,13 +287,17 @@ export class CarFormComponent implements OnInit {
   }
 
   toggleAcessorio(id: number) {
+    if (this.edicaoBloqueada) return;
     const indice = this.carro.acessorios.indexOf(id);
     if (indice >= 0) this.carro.acessorios.splice(indice, 1);
     else this.carro.acessorios.push(id);
   }
 
   salvar() {
-    if (this.salvando || !this.regras) return;
+    if (this.salvando || !this.regras || this.edicaoBloqueada) return;
+    if (!this.idCarro) {
+      this.carro.situacao = 'D';
+    }
     this.erros = validarVeiculo(
       this.carro,
       this.regras,
@@ -312,6 +318,7 @@ export class CarFormComponent implements OnInit {
       id_carro: this.idCarro,
       placa: this.carro.placa,
       chassi: this.carro.chassi,
+      situacao: this.idCarro ? this.carro.situacao : 'D',
       versao: this.carro.versao.trim(),
       motorizacao: this.carro.motorizacao.trim(),
       historico: this.carro.historico.trim(),
